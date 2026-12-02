@@ -1,0 +1,22 @@
+[
+    {
+        "merged": "com.arsnakeladder.app-debug-32:/drawable_bg_secondary_button.xml.flat",
+        "source": "com.arsnakeladder.app-main-34:/drawable/bg_secondary_button.xml"
+    },
+    {
+        "merged": "com.arsnakeladder.app-debug-32:/drawable_bg_roll_button.xml.flat",
+        "source": "com.arsnakeladder.app-main-34:/drawable/bg_roll_button.xml"
+    },
+    {
+        "merged": "com.arsnakeladder.app-debug-32:/drawable_bg_hud_pill.xml.flat",
+        "source": "com.arsnakeladder.app-main-34:/drawable/bg_hud_pill.xml"
+    },
+    {
+        "merged": "com.arsnakeladder.app-debug-32:/layout_activity_main.xml.flat",
+        "source": "com.arsnakeladder.app-main-34:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.arsnakeladder.app-debug-32:/drawable_ic_trophy.xml.flat",
+        "source": "com.arsnakeladder.app-main-34:/drawable/ic_trophy.xml"
+    }
+]

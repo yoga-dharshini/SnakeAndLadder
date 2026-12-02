@@ -1,0 +1,37 @@
+R_DEF: Internal format may change without notice
+local
+drawable bg_hud_pill
+drawable bg_roll_button
+drawable bg_secondary_button
+drawable ic_trophy
+id btnMainMenu
+id btnPlayAgain
+id btnReposition
+id btnRestart
+id btnRollDice
+id btnSound
+id glSurfaceView
+id ivTrophy
+id tvCurrentTurn
+id tvEventBanner
+id tvPlayer1Pos
+id tvPlayer2Pos
+id tvTitle
+id tvTrackingStatus
+id tvWinnerSubtitle
+id tvWinnerTitle
+id victoryOverlay
+layout activity_main
+string app_name
+string arcore_not_supported
+string camera_permission_required
+string main_menu
+string play_again
+string reposition
+string restart
+string roll_dice
+string tracking_initializing
+string tracking_lost
+string tracking_ready
+string tracking_tap_fallback
+style Theme.ARSnakeAndLadder

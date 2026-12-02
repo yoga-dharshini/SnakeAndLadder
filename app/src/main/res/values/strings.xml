@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">AR Snake &amp; Ladder</string>
+    <string name="camera_permission_required">Camera permission is required for Augmented Reality gameplay.</string>
+    <string name="arcore_not_supported">ARCore is not supported or not installed on this device.</string>
+    <string name="tracking_initializing">Scanning environment…</string>
+    <string name="tracking_ready">AR Locked</string>
+    <string name="tracking_tap_fallback">Tap a surface to place board</string>
+    <string name="tracking_lost">Tracking paused — move phone slowly</string>
+    <string name="roll_dice">ROLL DICE</string>
+    <string name="restart">Restart</string>
+    <string name="reposition">Reposition</string>
+    <string name="play_again">PLAY AGAIN</string>
+    <string name="main_menu">MAIN MENU</string>
+</resources>
