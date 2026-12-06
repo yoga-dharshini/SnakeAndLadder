@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AR Snake &amp; Ladder — 3D Web Edition</title>
+  <meta name="description" content="Play AR Snake & Ladder in 3D right in your browser with interactive 3D board, optional AR camera passthrough, AI opponent, and Web Audio sound effects." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101636'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%2300e5ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ffd166'/%3E%3Ccircle cx='18' cy='18' r='5' fill='%2300e5ff'/%3E%3Ccircle cx='46' cy='46' r='5' fill='%23ff5c77'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Optional live rear-camera feed for AR Camera mode -->
+  <video id="arCameraFeed" class="camera-feed hidden" autoplay playsinline muted></video>
+
+  <!-- 3D WebGL Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- TOP HUD -->
+  <header class="hud-top">
+    <div class="title-row">
+      <div class="brand">
+        <h1>AR SNAKE &amp; LADDER</h1>
+        <span id="statusBadge" class="status-pill">3D Arena Ready</span>
+      </div>
+      <div class="mode-controls">
+        <button id="btnOpponentMode" class="chip-btn" type="button" title="Switch between 2 Players and vs AI Bot">Mode: 2P</button>
+        <button id="btnArToggle" class="chip-btn" type="button" title="Toggle live AR camera background">AR Camera</button>
+        <button id="btnHelp" class="chip-btn icon-chip" type="button" aria-label="Game Rules and Legend">?</button>
+      </div>
+    </div>
+
+    <div class="scoreboard hud-pill">
+      <div class="player-stat p1">
+        <span class="dot"></span>
+        <span id="tvPlayer1Pos">P1 (Blue): 0</span>
+      </div>
+      <div id="tvCurrentTurn" class="turn-indicator p1-turn">TURN: P1</div>
+      <div class="player-stat p2">
+        <span id="tvPlayer2Pos">P2 (Red): 0</span>
+        <span class="dot"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- TRANSIENT EVENT BANNER -->
+  <div id="eventBanner" class="event-banner hud-pill hidden" role="status" aria-live="polite"></div>
+
+  <!-- BOTTOM CONTROLS -->
+  <footer class="hud-bottom">
+    <button id="btnRollDice" class="roll-btn" type="button">
+      ROLL DICE
+    </button>
+    <div class="secondary-row">
+      <button id="btnRestart" class="sec-btn" type="button">Restart</button>
+      <button id="btnSound" class="sec-btn" type="button">Sound: ON</button>
+      <button id="btnResetView" class="sec-btn" type="button">Reset View</button>
+    </div>
+    <p class="hint-text">Drag to orbit · Scroll/pinch to zoom · Press <kbd>Space</kbd> to roll</p>
+  </footer>
+
+  <!-- VICTORY OVERLAY -->
+  <div id="victoryOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tvWinnerTitle">
+    <div class="modal-card hud-pill">
+      <div class="trophy-wrap" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="84" height="84">
+          <path fill="#FFD166" d="M18 10h28v14c0 8.5-6 15.5-14 16.8V48h9v6H23v-6h9v-7.2C24 39.5 18 32.5 18 24V10z"/>
+          <path fill="#FFB703" d="M18 14h-7c0 9 3.5 14 9.5 15.5L18 14zm28 0h7c0 9-3.5 14-9.5 15.5L46 14z"/>
+          <rect x="20" y="54" width="24" height="4" rx="2" fill="#00E5FF"/>
+        </svg>
+      </div>
+      <h2 id="tvWinnerTitle">PLAYER 1 WINS!</h2>
+      <p class="modal-subtitle">Reached Square 100!</p>
+      <button id="btnPlayAgain" class="roll-btn modal-btn" type="button">PLAY AGAIN</button>
+      <button id="btnCloseVictory" class="sec-btn modal-btn" type="button">INSPECT BOARD</button>
+    </div>
+  </div>
+
+  <!-- RULES & LEGEND MODAL -->
+  <div id="helpOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-card hud-pill help-card">
+      <h2 id="helpTitle">How to Play</h2>
+      <p class="help-desc">
+        Roll the 3D dice to advance from <strong>Start (1)</strong> to <strong>Goal (100)</strong>. You must roll the exact number needed to land on 100.
+      </p>
+      <div class="legend-grid">
+        <div class="legend-col">
+          <h3 class="gold-text">Ladders (Climb Up)</h3>
+          <ul>
+            <li>4 → 25</li>
+            <li>21 → 42</li>
+            <li>28 → 55</li>
+            <li>51 → 67</li>
+            <li>72 → 91</li>
+          </ul>
+        </div>
+        <div class="legend-col">
+          <h3 class="rose-text">Snakes (Slide Down)</h3>
+          <ul>
+            <li>99 → 78</li>
+            <li>95 → 56</li>
+            <li>62 → 19</li>
+            <li>47 → 26</li>
+            <li>36 → 6</li>
+          </ul>
+        </div>
+      </div>
+      <p class="help-tip">
+        Switch to <strong>AR Camera</strong> on mobile or laptop to overlay the 3D holographic board over your real-world desk!
+      </p>
+      <button id="btnCloseHelp" class="roll-btn modal-btn" type="button">GOT IT</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
