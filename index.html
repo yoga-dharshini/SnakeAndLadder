@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake and Ladder</title>
+<style>
+  :root {
+    --bg: #f1ede6;
+    --ink: #1f2430;
+    --muted: #5d6470;
+    --line: #cfc6b6;
+    --cell-a: #f6efe0;
+    --cell-b: #e9dcc0;
+    --rail: #8a5a2b;
+    --snake: #2f7a5f;
+    --p0: #7a1f3d;
+    --p1: #1f6f78;
+    --p2: #c47a12;
+    --p3: #3b4a8f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2.5rem;
+  }
+  h1 { margin: 0 0 1rem; font-size: clamp(1.6rem, 5vw, 2.2rem); letter-spacing: .01em; }
+
+  .game { display: flex; flex-wrap: wrap; gap: 1.75rem; align-items: flex-start; }
+
+  .boardwrap { flex: 1 1 340px; max-width: 580px; padding-left: clamp(16px, 4vw, 30px); }
+  #board { position: relative; width: 100%; aspect-ratio: 1; border: 3px solid var(--ink); background: var(--cell-a); }
+  #grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr); }
+  .cell { position: relative; font-size: clamp(.55rem, 1.9vw, .8rem); color: var(--muted); padding: 2px 3px; }
+  .cell.a { background: var(--cell-a); }
+  .cell.b { background: var(--cell-b); }
+  .cell.end { background: #f2c94c; color: var(--ink); font-weight: 700; }
+  #art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #tokens { position: absolute; inset: 0; pointer-events: none; }
+  .token {
+    position: absolute; width: 4.4%; aspect-ratio: 1; border-radius: 50%;
+    border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+    transition: left .18s linear, top .18s linear;
+  }
+  .token.jump { transition: left .7s ease-in-out, top .7s ease-in-out; }
+  .token.active { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .panel { flex: 1 1 260px; min-width: 250px; max-width: 360px; }
+  .section { margin-bottom: 1.5rem; }
+  .label { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .4rem; }
+
+  .seg { display: flex; gap: .5rem; }
+  button { font: inherit; cursor: pointer; }
+  .seg button {
+    flex: 1; padding: .55rem 0; border: 2px solid var(--ink); background: transparent; color: var(--ink);
+  }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .players { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .players li { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+  .players .dot { width: 1rem; height: 1rem; border-radius: 50%; flex: none; }
+  .players .sq { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .players li.turn { font-weight: 700; }
+  .players li.turn::after { content: "←"; margin-left: .4rem; }
+
+  .diceRow { display: flex; align-items: center; gap: 1.1rem; }
+  #die {
+    width: 4.6rem; height: 4.6rem; background: #fff; border: 3px solid var(--ink); border-radius: 12px;
+    display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: .5rem; flex: none;
+  }
+  #die i { width: .8rem; height: .8rem; border-radius: 50%; background: transparent; place-self: center; }
+  #die i.on { background: var(--ink); }
+  #roll {
+    padding: .8rem 1.6rem; border: 3px solid var(--ink); background: var(--ink); color: #fff; font-weight: 700; font-size: 1.05rem;
+  }
+  #roll:disabled { opacity: .45; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--p0); outline-offset: 3px; }
+
+  #msg { min-height: 3.2rem; margin: 1rem 0 0; }
+  #again { display: none; margin-top: .75rem; padding: .6rem 1.2rem; border: 2px solid var(--ink); background: transparent; color: var(--ink); }
+
+  .legend { color: var(--muted); font-size: .92rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .token, .token.jump { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Snake and Ladder</h1>
+
+  <div class="game">
+    <div class="boardwrap">
+      <div id="board" aria-label="Game board, 100 squares">
+        <div id="grid"></div>
+        <svg id="art" viewBox="0 0 100 100" aria-hidden="true"></svg>
+        <div id="tokens"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section">
+        <div class="label">Players</div>
+        <div class="seg" id="count">
+          <button type="button" data-n="2" aria-pressed="true">2</button>
+          <button type="button" data-n="3" aria-pressed="false">3</button>
+          <button type="button" data-n="4" aria-pressed="false">4</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <ul class="players" id="players"></ul>
+      </div>
+
+      <div class="section">
+        <div class="diceRow">
+          <div id="die" aria-hidden="true"></div>
+          <button type="button" id="roll">Roll dice</button>
+        </div>
+        <p id="msg" aria-live="polite"></p>
+        <button type="button" id="again">Play again</button>
+      </div>
+
+      <p class="legend">Ladders take you up, snakes take you down. Land exactly on 100 to win. A six gives another turn.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+  const SNAKES  = { 27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41 };
+  const LADDERS = { 4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92 };
+  const COLORS  = ["#7a1f3d", "#1f6f78", "#c47a12", "#3b4a8f"];
+  const NAMES   = ["Burgundy", "Teal", "Amber", "Indigo"];
+  const OFFSETS = [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]];
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => sleep(reduce ? 0 : ms);
+
+  let players = [], cur = 0, busy = false, over = false, count = 2;
+
+  // Centre of square n (1..100) in 0..100 board units. Row 0 is the bottom row.
+  function center(n) {
+    const r = Math.floor((n - 1) / 10), i = (n - 1) % 10;
+    const c = r % 2 === 0 ? i : 9 - i;
+    return { x: (c + 0.5) * 10, y: (9 - r + 0.5) * 10 };
+  }
+
+  function buildGrid() {
+    const grid = $("grid");
+    grid.replaceChildren();
+    for (let dr = 0; dr < 10; dr++) {
+      const r = 9 - dr;
+      for (let dc = 0; dc < 10; dc++) {
+        const n = r % 2 === 0 ? r * 10 + dc + 1 : r * 10 + (9 - dc) + 1;
+        const d = document.createElement("div");
+        d.className = "cell " + ((r + dc) % 2 ? "a" : "b") + (n === 100 ? " end" : "");
+        d.textContent = n;
+        grid.append(d);
+      }
+    }
+  }
+
+  const NS = "http://www.w3.org/2000/svg";
+  function el(name, attrs) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function drawLadder(from, to) {
+    const a = center(from), b = center(to);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len, nx = -uy * 1.3, ny = ux * 1.3;
+    const g = el("g", {});
+    [[1, 1], [-1, -1]].forEach(([s]) => {
+      g.append(el("line", {
+        x1: a.x + nx * s, y1: a.y + ny * s, x2: b.x + nx * s, y2: b.y + ny * s,
+        stroke: "#8a5a2b", "stroke-width": 0.9, "stroke-linecap": "round"
+      }));
+    });
+    const rungs = Math.max(2, Math.floor(len / 3.8));
+    for (let k = 1; k < rungs; k++) {
+      const t = k / rungs, px = a.x + dx * t, py = a.y + dy * t;
+      g.append(el("line", {
+        x1: px + nx, y1: py + ny, x2: px - nx, y2: py - ny,
+        stroke: "#8a5a2b", "stroke-width": 0.7, "stroke-linecap": "round"
+      }));
+    }
+    return g;
+  }
+
+  function drawSnake(from, to) {
+    const a = center(from), b = center(to);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    const nx = -dy / len, ny = dx / len;
+    const waves = Math.max(2, Math.round(len / 14));
+    const pts = [];
+    const steps = 40;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const off = Math.sin(t * Math.PI * 2 * waves) * 2.3 * (1 - t * 0.5);
+      pts.push((a.x + dx * t + nx * off).toFixed(2) + "," + (a.y + dy * t + ny * off).toFixed(2));
+    }
+    const d = "M" + pts.join(" L");
+    const g = el("g", {});
+    g.append(el("path", { d, fill: "none", stroke: "#173b2e", "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    g.append(el("path", { d, fill: "none", stroke: "#2f7a5f", "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    g.append(el("circle", { cx: a.x, cy: a.y, r: 2, fill: "#2f7a5f", stroke: "#173b2e", "stroke-width": 0.6 }));
+    g.append(el("circle", { cx: a.x - 0.7, cy: a.y - 0.5, r: 0.45, fill: "#fff" }));
+    g.append(el("circle", { cx: a.x + 0.7, cy: a.y - 0.5, r: 0.45, fill: "#fff" }));
+    return g;
+  }
+
+  function buildArt() {
+    const svg = $("art");
+    svg.replaceChildren();
+    for (const f in LADDERS) svg.append(drawLadder(+f, LADDERS[f]));
+    for (const f in SNAKES) svg.append(drawSnake(+f, SNAKES[f]));
+  }
+
+  function showDie(v) {
+    const die = $("die");
+    die.replaceChildren();
+    for (let i = 0; i < 9; i++) {
+      const p = document.createElement("i");
+      if (PIPS[v] && PIPS[v].includes(i)) p.className = "on";
+      die.append(p);
+    }
+  }
+
+  function place(p, jump) {
+    const t = p.node;
+    t.classList.toggle("jump", !!jump);
+    let x, y;
+    if (p.pos === 0) { x = -4.2; y = 93 + p.i * 2.2; }
+    else {
+      const c = center(p.pos);
+      x = c.x + OFFSETS[p.i][0];
+      y = c.y + OFFSETS[p.i][1];
+    }
+    t.style.left = (x - 2.2) + "%";
+    t.style.top = (y - 2.2) + "%";
+  }
+
+  function renderPlayers() {
+    const ul = $("players");
+    ul.replaceChildren();
+    players.forEach((p, i) => {
+      const li = document.createElement("li");
+      if (i === cur && !over) li.className = "turn";
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = p.color;
+      const name = document.createElement("span");
+      name.textContent = p.name;
+      const sq = document.createElement("span");
+      sq.className = "sq";
+      sq.textContent = p.pos === 0 ? "Start" : "Square " + p.pos;
+      li.append(dot, name, sq);
+      ul.append(li);
+    });
+    players.forEach((p, i) => p.node.classList.toggle("active", i === cur && !over));
+  }
+
+  function say(text) { $("msg").textContent = text; }
+
+  function newGame() {
+    $("tokens").replaceChildren();
+    players = [];
+    for (let i = 0; i < count; i++) {
+      const node = document.createElement("div");
+      node.className = "token";
+      node.style.background = COLORS[i];
+      $("tokens").append(node);
+      players.push({ i, name: NAMES[i], color: COLORS[i], pos: 0, node });
+    }
+    cur = 0; busy = false; over = false;
+    players.forEach((p) => place(p));
+    showDie(1);
+    $("roll").disabled = false;
+    $("again").style.display = "none";
+    say(players[0].name + " starts. Roll the dice.");
+    renderPlayers();
+  }
+
+  async function walk(p, target) {
+    while (p.pos < target) {
+      p.pos++;
+      place(p);
+      await wait(190);
+    }
+  }
+
+  async function roll() {
+    if (busy || over) return;
+    busy = true;
+    $("roll").disabled = true;
+
+    for (let i = 0; i < 8; i++) { showDie(1 + Math.floor(Math.random() * 6)); await wait(60); }
+    const v = 1 + Math.floor(Math.random() * 6);
+    showDie(v);
+
+    const p = players[cur];
+    let msg = p.name + " rolled " + v + ".";
+
+    if (p.pos + v > 100) {
+      msg += " Needs an exact roll to reach 100.";
+    } else {
+      await walk(p, p.pos + v);
+      const up = LADDERS[p.pos], down = SNAKES[p.pos];
+      if (up || down) {
+        await wait(250);
+        msg += up ? " A ladder! Up to " + up + "." : " A snake! Down to " + down + ".";
+        p.pos = up || down;
+        place(p, true);
+        await wait(750);
+      }
+      if (p.pos === 100) {
+        over = true;
+        say(p.name + " wins the game!");
+        renderPlayers();
+        $("again").style.display = "inline-block";
+        busy = false;
+        return;
+      }
+    }
+
+    if (v === 6) msg += " A six: " + p.name + " rolls again.";
+    else cur = (cur + 1) % players.length;
+
+    say(msg + (v === 6 ? "" : " " + players[cur].name + "'s turn."));
+    renderPlayers();
+    busy = false;
+    $("roll").disabled = false;
+  }
+
+  $("roll").addEventListener("click", roll);
+  $("again").addEventListener("click", newGame);
+  $("count").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || busy) return;
+    count = +b.dataset.n;
+    document.querySelectorAll("#count button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    newGame();
+  });
+
+  buildGrid();
+  buildArt();
+  newGame();
+</script>
+</body>
+</html>
